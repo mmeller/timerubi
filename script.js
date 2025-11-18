@@ -2,21 +2,26 @@
 let gameState = {
     players: [],
     currentPlayerIndex: 0,
-    timeLimit: 60,
-    timeRemaining: 60,
+    timeLimit: 30,
+    timeRemaining: 30,
     round: 1,
     isPaused: false,
     timerInterval: null,
     turnHistory: [],
     soundEnabled: true,
-    volume: 0.5
+    volume: 0.5,
+    warningThreshold: 10,
+    progressiveTime: false,
+    overtimeSeconds: 0
 };
 
 // Settings state
 let settings = {
     soundEnabled: true,
     volume: 50,
-    preventSleep: true
+    preventSleep: true,
+    theme: 'default',
+    fontSize: 'medium'
 };
 
 // Wake Lock API
@@ -56,6 +61,16 @@ const gameVolume = document.getElementById('gameVolume');
 const gameVolumeValue = document.getElementById('gameVolumeValue');
 const preventSleepCheckbox = document.getElementById('preventSleep');
 const modalCloses = document.querySelectorAll('.modal-close');
+const warningThresholdInput = document.getElementById('warningThreshold');
+const progressiveTimeCheckbox = document.getElementById('progressiveTime');
+const themeSelect = document.getElementById('theme');
+const addTime10Btn = document.getElementById('addTime10');
+const addTime30Btn = document.getElementById('addTime30');
+const skipPlayerBtn = document.getElementById('skipPlayerBtn');
+const fontSizeSelect = document.getElementById('fontSize');
+const fullscreenBtn = document.getElementById('fullscreenBtn');
+const playerModal = document.getElementById('playerModal');
+const playerManagementList = document.getElementById('playerManagementList');
 
 // Event Listeners
 playerCountInput.addEventListener('change', generatePlayerInputs);
@@ -72,6 +87,12 @@ exportStatsBtn.addEventListener('click', exportToCSV);
 gameSoundEnabled.addEventListener('change', updateGameSoundSettings);
 gameVolume.addEventListener('input', updateGameVolume);
 preventSleepCheckbox.addEventListener('change', updateSleepSettings);
+themeSelect.addEventListener('change', updateTheme);
+addTime10Btn.addEventListener('click', () => addExtraTime(10));
+addTime30Btn.addEventListener('click', () => addExtraTime(30));
+skipPlayerBtn.addEventListener('click', skipPlayer);
+fontSizeSelect.addEventListener('change', updateFontSize);
+fullscreenBtn.addEventListener('click', toggleFullscreen);
 
 // Close modals
 modalCloses.forEach(close => {
@@ -91,6 +112,8 @@ window.addEventListener('click', (e) => {
 generatePlayerInputs();
 loadSettings();
 loadGameState();
+applyTheme();
+applyFontSize();
 
 function togglePlayerNames() {
     if (useNamesCheckbox.checked) {
@@ -124,6 +147,8 @@ function generatePlayerInputs() {
 function startGame() {
     const playerCount = parseInt(playerCountInput.value);
     const timeLimit = parseInt(timeLimitInput.value);
+    const warningThreshold = parseInt(warningThresholdInput.value);
+    const progressiveTime = progressiveTimeCheckbox.checked;
     
     // Validate inputs
     if (playerCount < 2 || playerCount > 6) {
@@ -155,7 +180,8 @@ function startGame() {
             totalTime: 0,
             turnCount: 0,
             fastestTurn: Infinity,
-            slowestTurn: 0
+            slowestTurn: 0,
+            eliminated: false
         });
     }
     
@@ -167,6 +193,9 @@ function startGame() {
     gameState.turnHistory = [];
     gameState.soundEnabled = settings.soundEnabled;
     gameState.volume = settings.volume / 100;
+    gameState.warningThreshold = warningThreshold;
+    gameState.progressiveTime = progressiveTime;
+    gameState.overtimeSeconds = 0;
     
     // Switch screens
     setupScreen.classList.remove('active');
@@ -189,16 +218,24 @@ function startTimer() {
             gameState.timeRemaining--;
             gameState.players[gameState.currentPlayerIndex].totalTime++;
             
+            // Track overtime
+            if (gameState.timeRemaining < 0) {
+                gameState.overtimeSeconds++;
+            }
+            
             updateDisplay();
             saveGameState();
             
-            if (gameState.timeRemaining <= 10) {
+            if (gameState.timeRemaining <= gameState.warningThreshold && gameState.timeRemaining > 0) {
                 timerDisplay.classList.add('warning');
             }
             
             if (gameState.timeRemaining <= 0) {
                 playTimeUpSound();
-                nextPlayer();
+                // Auto-advance after 5 seconds of overtime
+                if (gameState.timeRemaining <= -5) {
+                    nextPlayer();
+                }
             }
         }
     }, 1000);
@@ -213,6 +250,9 @@ function updateDisplay() {
     
     // Update time
     timeRemainingDiv.textContent = gameState.timeRemaining;
+    if (gameState.timeRemaining < 0) {
+        timeRemainingDiv.textContent = 'OT: ' + Math.abs(gameState.timeRemaining);
+    }
     
     // Update round
     roundNumberSpan.textContent = gameState.round;
@@ -225,11 +265,14 @@ function updateDisplay() {
         if (index === gameState.currentPlayerIndex) {
             playerItem.classList.add('active');
         }
+        if (player.eliminated) {
+            playerItem.classList.add('eliminated');
+        }
         
         playerItem.innerHTML = `
             <div class="player-name">
                 <div class="player-color" style="background-color: ${player.color}"></div>
-                ${player.name}
+                ${player.name}${player.eliminated ? ' (Eliminated)' : ''}
             </div>
             <div class="player-stats">
                 Total: ${formatTime(player.totalTime)}
@@ -248,28 +291,51 @@ function nextPlayer() {
     // Record turn stats
     const turnTime = gameState.timeLimit - gameState.timeRemaining;
     const currentPlayer = gameState.players[gameState.currentPlayerIndex];
-    currentPlayer.turnCount++;
-    currentPlayer.fastestTurn = Math.min(currentPlayer.fastestTurn, turnTime);
-    currentPlayer.slowestTurn = Math.max(currentPlayer.slowestTurn, turnTime);
     
-    gameState.turnHistory.push({
-        player: currentPlayer.name,
-        round: gameState.round,
-        turnTime: turnTime,
-        timestamp: new Date().toISOString()
-    });
+    if (!currentPlayer.eliminated) {
+        currentPlayer.turnCount++;
+        currentPlayer.fastestTurn = Math.min(currentPlayer.fastestTurn, turnTime);
+        currentPlayer.slowestTurn = Math.max(currentPlayer.slowestTurn, turnTime);
+        
+        gameState.turnHistory.push({
+            player: currentPlayer.name,
+            round: gameState.round,
+            turnTime: turnTime,
+            overtime: gameState.overtimeSeconds,
+            timestamp: new Date().toISOString()
+        });
+    }
     
-    gameState.currentPlayerIndex++;
+    // Find next non-eliminated player
+    let nextIndex = gameState.currentPlayerIndex;
+    let attempts = 0;
+    do {
+        nextIndex = (nextIndex + 1) % gameState.players.length;
+        attempts++;
+        if (attempts > gameState.players.length) {
+            alert('All players eliminated!');
+            resetGame();
+            return;
+        }
+    } while (gameState.players[nextIndex].eliminated);
     
-    // Check if round is complete
-    if (gameState.currentPlayerIndex >= gameState.players.length) {
-        gameState.currentPlayerIndex = 0;
+    gameState.currentPlayerIndex = nextIndex;
+    
+    // Check if round is complete (all active players have played)
+    const activePlayers = gameState.players.filter(p => !p.eliminated);
+    if (gameState.currentPlayerIndex === 0 || (nextIndex === 0 && activePlayers.length > 0)) {
         gameState.round++;
+        
+        // Apply progressive time decrease
+        if (gameState.progressiveTime && gameState.timeLimit > 15) {
+            gameState.timeLimit = Math.max(15, gameState.timeLimit - 5);
+        }
     }
     
     // Reset timer
     gameState.timeRemaining = gameState.timeLimit;
     gameState.isPaused = false;
+    gameState.overtimeSeconds = 0;
     
     updateDisplay();
     saveGameState();
@@ -302,7 +368,10 @@ function resetGame() {
             timerInterval: null,
             turnHistory: [],
             soundEnabled: settings.soundEnabled,
-            volume: settings.volume / 100
+            volume: settings.volume / 100,
+            warningThreshold: 10,
+            progressiveTime: false,
+            overtimeSeconds: 0
         };
         
         clearGameState();
@@ -465,10 +534,13 @@ function saveSettings() {
 function loadSettings() {
     const saved = localStorage.getItem('rummikub-settings');
     if (saved) {
-        settings = JSON.parse(saved);
+        const loadedSettings = JSON.parse(saved);
+        settings = Object.assign(settings, loadedSettings);
         soundEnabledCheckbox.checked = settings.soundEnabled;
         volumeSlider.value = settings.volume;
         volumeValue.textContent = settings.volume + '%';
+        if (themeSelect) themeSelect.value = settings.theme || 'default';
+        if (fontSizeSelect) fontSizeSelect.value = settings.fontSize || 'medium';
     }
 }
 
@@ -545,3 +617,90 @@ document.addEventListener('visibilitychange', async () => {
         await requestWakeLock();
     }
 });
+
+// Enhanced Timer Features
+function addExtraTime(seconds) {
+    gameState.timeRemaining += seconds;
+    updateDisplay();
+    saveGameState();
+}
+
+function skipPlayer() {
+    if (confirm('Skip current player\'s turn?')) {
+        nextPlayer();
+    }
+}
+
+// Theme and Customization
+function updateTheme() {
+    settings.theme = themeSelect.value;
+    saveSettings();
+    applyTheme();
+}
+
+function applyTheme() {
+    document.body.className = document.body.className.replace(/theme-\w+/g, '');
+    if (settings.theme !== 'default') {
+        document.body.classList.add(`theme-${settings.theme}`);
+    }
+    // Also apply font size
+    applyFontSize();
+}
+
+function updateFontSize() {
+    settings.fontSize = fontSizeSelect.value;
+    saveSettings();
+    applyFontSize();
+}
+
+function applyFontSize() {
+    document.body.className = document.body.className.replace(/font-\w+/g, '');
+    document.body.classList.add(`font-${settings.fontSize}`);
+}
+
+function toggleFullscreen() {
+    if (!document.fullscreenElement) {
+        document.documentElement.requestFullscreen().catch(err => {
+            alert(`Error attempting to enable fullscreen: ${err.message}`);
+        });
+    } else {
+        if (document.exitFullscreen) {
+            document.exitFullscreen();
+        }
+    }
+}
+
+// Player Management
+function eliminatePlayer(index) {
+    if (confirm(`Eliminate ${gameState.players[index].name}?`)) {
+        gameState.players[index].eliminated = true;
+        
+        // If current player is eliminated, move to next
+        if (index === gameState.currentPlayerIndex) {
+            nextPlayer();
+        } else {
+            updateDisplay();
+            saveGameState();
+        }
+    }
+}
+
+function showPlayerManagement() {
+    let html = '';
+    gameState.players.forEach((player, index) => {
+        html += `
+            <div class="player-item">
+                <div class="player-name">
+                    <div class="player-color" style="background-color: ${player.color}"></div>
+                    ${player.name}
+                </div>
+                ${!player.eliminated ? 
+                    `<button class="btn-eliminate" onclick="eliminatePlayer(${index})">Eliminate</button>` : 
+                    '<span>Eliminated</span>'
+                }
+            </div>
+        `;
+    });
+    playerManagementList.innerHTML = html;
+    playerModal.classList.add('active');
+}

@@ -6,15 +6,15 @@ A web-based timer application designed specifically for Rummikub games, helping 
 
 ### Current Features
 - ✅ **Player Management** - Support for 2-6 players
-- ✅ **Customizable Time Limits** - Set turn duration from 10 to 300 seconds
+- ✅ **Customizable Time Limits** - Set turn duration from 10 to 300 seconds (default 30s)
 - ✅ **Player Customization** - Optional player names and color assignments
-- ✅ **Visual Timer** - Large, easy-to-read countdown display
+- ✅ **Visual Timer** - Large, easy-to-read countdown display with overtime tracking
 - ✅ **Automatic Player Rotation** - Seamless turn progression
 - ✅ **Pause/Resume** - Control game flow as needed
 - ✅ **Time Tracking** - Monitor total time spent per player
 - ✅ **Round Counter** - Keep track of game rounds
 - ✅ **Audio Alerts** - Sound notification when time runs out
-- ✅ **Warning Animation** - Visual alert at 10 seconds remaining
+- ✅ **Warning Animation** - Customizable warning threshold (default 10s)
 - ✅ **Responsive Design** - Works on desktop and mobile devices
 - ✅ **Sound Settings** - Volume control and enable/disable sound options
 - ✅ **Game Statistics** - Track fastest/slowest turns, average time per player, detailed turn history
@@ -25,31 +25,41 @@ A web-based timer application designed specifically for Rummikub games, helping 
 - ✅ **Statistics Modal** - View detailed player performance metrics
 - ✅ **PWA Support** - Install as Progressive Web App (Add to Home Screen)
 - ✅ **Wake Lock** - Prevent screen sleep during gameplay (mobile)
+- ✅ **Enhanced Timer Controls** - Add extra time (+10s, +30s buttons)
+- ✅ **Progressive Time Mode** - Decrease time limit by 5s each round
+- ✅ **Overtime Tracking** - Track overtime with auto-advance after 5 seconds
+- ✅ **Theme System** - Multiple themes (Default, Dark Mode, Neon, Minimal)
+- ✅ **Font Size Adjustment** - Small, Medium, Large options
+- ✅ **Fullscreen Mode** - Toggle fullscreen for immersive experience
+- ✅ **Skip Player** - Skip current player's turn
+- ✅ **Eliminate Player** - Remove players mid-game
 
 ## Getting Started
 
 1. Open `index.html` in your web browser
 2. Configure your game:
    - Select number of players (2-6)
-   - Set time limit per turn
+   - Set time limit per turn (default: 30 seconds)
+   - Set warning threshold for timer alerts
+   - Enable progressive time mode for increasing difficulty
+   - Choose a theme (Default, Dark, Neon, Minimal)
    - Adjust sound settings (enable/disable, volume)
    - Optionally add player names and choose colors
 3. Click "Start Game" to begin
-4. Use "Next Player" to advance turns or let the timer expire automatically
-5. Pause/Resume as needed during gameplay
-6. Click 📊 to view statistics or ⚙️ to adjust settings during gameplay
-7. Export game data to CSV from the statistics modal
+4. During gameplay:
+   - Use "Next Player" to advance turns manually
+   - Click "Pause" to pause the timer
+   - Click "Skip Player" to skip current player's turn
+   - Use "+10s" or "+30s" buttons to add extra time
+   - Click 📊 to view detailed statistics
+   - Click ⚙️ to adjust settings (sound, fullscreen, font size)
+5. Export game data to CSV from the statistics modal
 
 ### PWA Installation
 - On mobile: Tap "Add to Home Screen" from your browser menu
 - On desktop Chrome/Edge: Look for the install icon in the address bar
 
 ## Planned Improvements
-
-### Medium Priority
-- [ ] **Enhanced Timer Features** - Add extra time button (+10s, +30s), warning threshold customization, overtime tracking, progressive time decrease per round
-- [ ] **Themes & Customization** - Dark mode, multiple color themes (classic, neon, minimal), font size adjustment, fullscreen mode
-- [ ] **Advanced Player Management** - Skip player option, eliminate player mid-game, player avatars/icons, team mode (pairs)
 
 ### Nice to Have
 - [ ] **Game Modes and Variants** - Speed mode (decreasing time), sudden death (one mistake = out), practice mode (no timer pressure), tournament mode

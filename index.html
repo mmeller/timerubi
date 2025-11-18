@@ -31,9 +31,28 @@
               id="timeLimit"
               min="10"
               max="300"
-              value="60"
+              value="30"
               step="5"
             />
+          </div>
+
+          <div class="form-group">
+            <label for="warningThreshold">Warning Threshold (seconds):</label>
+            <input
+              type="number"
+              id="warningThreshold"
+              min="5"
+              max="60"
+              value="10"
+              step="5"
+            />
+          </div>
+
+          <div class="form-group">
+            <label>
+              <input type="checkbox" id="progressiveTime" />
+              Progressive Time (decrease 5s each round)
+            </label>
           </div>
 
           <div class="form-group">
@@ -61,6 +80,16 @@
             <span id="volumeValue">50%</span>
           </div>
 
+          <div class="form-group">
+            <label for="theme">Theme:</label>
+            <select id="theme">
+              <option value="default">Default</option>
+              <option value="dark">Dark Mode</option>
+              <option value="neon">Neon</option>
+              <option value="minimal">Minimal</option>
+            </select>
+          </div>
+
           <button id="startGame" class="btn btn-primary">Start Game</button>
         </div>
       </div>
@@ -86,9 +115,15 @@
 
         <div class="controls">
           <button id="pauseBtn" class="btn btn-control">Pause</button>
+          <button id="skipPlayerBtn" class="btn btn-control btn-warning">Skip Player</button>
           <button id="nextPlayerBtn" class="btn btn-control">
             Next Player
           </button>
+        </div>
+
+        <div class="timer-controls">
+          <button id="addTime10" class="btn btn-small">+10s</button>
+          <button id="addTime30" class="btn btn-small">+30s</button>
         </div>
 
         <div class="players-list">
@@ -130,7 +165,27 @@
                 Prevent Screen Sleep
               </label>
             </div>
+            <div class="form-group">
+              <label for="fontSize">Font Size:</label>
+              <select id="fontSize">
+                <option value="small">Small</option>
+                <option value="medium" selected>Medium</option>
+                <option value="large">Large</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <button id="fullscreenBtn" class="btn btn-primary">Toggle Fullscreen</button>
+            </div>
           </div>
+        </div>
+      </div>
+
+      <!-- Player Management Modal -->
+      <div id="playerModal" class="modal">
+        <div class="modal-content">
+          <span class="modal-close">&times;</span>
+          <h2>👥 Manage Players</h2>
+          <div id="playerManagementList"></div>
         </div>
       </div>
     </div>

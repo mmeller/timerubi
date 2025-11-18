@@ -73,7 +73,6 @@ const addTime10Btn = document.getElementById('addTime10');
 const addTime30Btn = document.getElementById('addTime30');
 const subtractTime3Btn = document.getElementById('subtractTime3');
 const subtractTime5Btn = document.getElementById('subtractTime5');
-const skipPlayerBtn = document.getElementById('skipPlayerBtn');
 const fontSizeSelect = document.getElementById('fontSize');
 const fullscreenBtn = document.getElementById('fullscreenBtn');
 const playerModal = document.getElementById('playerModal');
@@ -102,7 +101,6 @@ addTime10Btn.addEventListener('click', () => addExtraTime(10));
 addTime30Btn.addEventListener('click', () => addExtraTime(30));
 subtractTime3Btn.addEventListener('click', () => subtractTime(3));
 subtractTime5Btn.addEventListener('click', () => subtractTime(5));
-skipPlayerBtn.addEventListener('click', skipPlayer);
 fontSizeSelect.addEventListener('change', updateFontSize);
 fullscreenBtn.addEventListener('click', toggleFullscreen);
 timerDisplay.addEventListener('click', () => {
@@ -525,7 +523,7 @@ function showStats() {
         return;
     }
     
-    let statsHTML = '<div class="stat-card"><h4>Overall Statistics</h4>';
+    let statsHTML = '<div class="stat-card"><h4>Current Game Statistics</h4>';
     statsHTML += `<p>Total Rounds: <span class="stat-value">${gameState.round}</span></p>`;
     statsHTML += `<p>Total Turns: <span class="stat-value">${gameState.turnHistory.length}</span></p>`;
     statsHTML += '</div>';
@@ -550,6 +548,40 @@ function showStats() {
     });
     
     statsHTML += '</tbody></table>';
+    
+    // Add lifetime statistics
+    const lifetimeStats = getLifetimeStats();
+    const hasLifetimeStats = Object.keys(lifetimeStats).length > 0;
+    
+    if (hasLifetimeStats) {
+        statsHTML += '<div class="stat-card" style="margin-top: 20px;"><h4>Lifetime Statistics</h4></div>';
+        statsHTML += '<table class="stats-table"><thead><tr>';
+        statsHTML += '<th>Player</th><th>Games</th><th>Wins</th><th>Win Rate</th><th>Small Pts</th><th>Big Pts</th><th>Total Score</th>';
+        statsHTML += '</tr></thead><tbody>';
+        
+        // Sort by total score
+        const sortedPlayers = Object.entries(lifetimeStats)
+            .sort(([, a], [, b]) => b.totalScore - a.totalScore);
+        
+        sortedPlayers.forEach(([playerName, stats]) => {
+            const winRate = stats.gamesPlayed > 0 ? ((stats.wins / stats.gamesPlayed) * 100).toFixed(1) : '0.0';
+            
+            statsHTML += '<tr>';
+            statsHTML += `<td>${playerName}</td>`;
+            statsHTML += `<td>${stats.gamesPlayed}</td>`;
+            statsHTML += `<td>${stats.wins}</td>`;
+            statsHTML += `<td>${winRate}%</td>`;
+            statsHTML += `<td class="negative-score">-${stats.smallPoints}</td>`;
+            statsHTML += `<td class="positive-score">+${stats.bigPoints}</td>`;
+            statsHTML += `<td><strong>${stats.totalScore > 0 ? '+' : ''}${stats.totalScore}</strong></td>`;
+            statsHTML += '</tr>';
+        });
+        
+        statsHTML += '</tbody></table>';
+        statsHTML += '<div style="margin-top: 15px; text-align: center;">';
+        statsHTML += '<button onclick="clearLifetimeStats()" class="btn btn-warning" style="font-size: 0.9em;">Clear Lifetime Stats</button>';
+        statsHTML += '</div>';
+    }
     
     statsContent.innerHTML = statsHTML;
     statsModal.classList.add('active');
@@ -713,12 +745,6 @@ function subtractTime(seconds) {
     saveGameState();
 }
 
-function skipPlayer() {
-    if (confirm('Skip current player\'s turn?')) {
-        nextPlayer();
-    }
-}
-
 // Theme and Customization
 function updateTheme() {
     settings.theme = themeSelect.value;
@@ -800,6 +826,15 @@ function showEndGameModal() {
         return;
     }
     
+    // Stop timer and sounds
+    if (gameState.timerInterval) {
+        clearInterval(gameState.timerInterval);
+        gameState.timerInterval = null;
+    }
+    stopAlarmSound();
+    gameState.isPaused = true;
+    timerDisplay.classList.remove('warning');
+    
     const endGameModal = document.getElementById('endGameModal');
     const endGameScoresDiv = document.getElementById('endGameScores');
     
@@ -861,6 +896,9 @@ function calculateEndGameResults() {
     // Sort by final score descending
     finalResults.sort((a, b) => b.finalScore - a.finalScore);
     
+    // Update lifetime statistics for each player
+    updateLifetimeStats(finalResults);
+    
     // Save to game history
     const gameResult = {
         date: new Date().toISOString(),
@@ -919,4 +957,46 @@ function finishEndGame() {
     const resultsModal = document.getElementById('endGameResultsModal');
     resultsModal.classList.remove('active');
     resetGame();
+}
+
+// Lifetime Statistics
+function updateLifetimeStats(gameResults) {
+    let lifetimeStats = JSON.parse(localStorage.getItem('rummikub-lifetime-stats') || '{}');
+    
+    gameResults.forEach(result => {
+        if (!lifetimeStats[result.name]) {
+            lifetimeStats[result.name] = {
+                gamesPlayed: 0,
+                wins: 0,
+                smallPoints: 0, // Total tile points (negative)
+                bigPoints: 0,   // Total winning points (positive)
+                totalScore: 0
+            };
+        }
+        
+        const stats = lifetimeStats[result.name];
+        stats.gamesPlayed++;
+        
+        if (result.isWinner) {
+            stats.wins++;
+            stats.bigPoints += result.finalScore;
+        } else {
+            stats.smallPoints += result.tileValue; // Store as positive for display
+        }
+        
+        stats.totalScore += result.finalScore;
+    });
+    
+    localStorage.setItem('rummikub-lifetime-stats', JSON.stringify(lifetimeStats));
+}
+
+function getLifetimeStats() {
+    return JSON.parse(localStorage.getItem('rummikub-lifetime-stats') || '{}');
+}
+
+function clearLifetimeStats() {
+    if (confirm('Are you sure you want to clear all lifetime statistics? This cannot be undone.')) {
+        localStorage.removeItem('rummikub-lifetime-stats');
+        alert('Lifetime statistics cleared');
+    }
 }

@@ -32,12 +32,12 @@ A web-based timer application designed specifically for Rummikub games, helping 
 - ✅ **Theme System** - Multiple themes (Default, Dark Mode, Neon, Minimal)
 - ✅ **Font Size Adjustment** - Small, Medium, Large options
 - ✅ **Fullscreen Mode** - Toggle fullscreen for immersive experience
-- ✅ **Skip Player** - Skip current player's turn
 - ✅ **Eliminate Player** - Remove players mid-game
 - ✅ **Continuous Alarm Sound** - Alert sound plays continuously during last 3 seconds
 - ✅ **Click-to-Advance Timer** - Click on timer display to advance to next player
 - ✅ **Smart Warning Indicator** - Warning stops blinking when time extended above threshold
 - ✅ **End Game Scoring** - Complete game with Rummikub scoring rules and results tracking
+- ✅ **Lifetime Statistics** - Track cumulative stats across all games (small points, big points, win rate)
 
 ## Getting Started
 
@@ -55,9 +55,8 @@ A web-based timer application designed specifically for Rummikub games, helping 
    - Use "Next Player" to advance turns manually
    - **Click on the timer display** to quickly advance to next player
    - Click "Pause" to pause the timer
-   - Click "Skip Player" to skip current player's turn
    - Use "+10s" or "+30s" buttons to add extra time (warning stops if time > threshold)
-   - Click 📊 to view detailed statistics
+   - Click 📊 to view detailed statistics (current game + lifetime stats)
    - Click ⚙️ to adjust settings (sound, fullscreen, font size)
    - Continuous alarm sounds during the last 3 seconds of each turn
 5. Click "End Game" to finish and calculate final scores based on Rummikub rules
@@ -77,6 +76,19 @@ The app implements official Rummikub scoring rules:
 3. Losing players receive negative points equal to their remaining tile values
 4. Final standings show rankings with medals (🥇🥈🥉)
 5. Game results are automatically saved to browser history (last 50 games retained)
+
+### Lifetime Statistics
+
+The app tracks cumulative statistics across all games:
+
+- **Games Played** - Total number of completed games
+- **Wins** - Number of games won
+- **Win Rate** - Percentage of games won
+- **Small Points** - Cumulative tile values left at end of games (negative score)
+- **Big Points** - Cumulative winning bonuses (positive score)
+- **Total Score** - Overall lifetime score (Big Points - Small Points)
+
+Lifetime statistics persist across browser sessions and can be viewed in the statistics modal. Use the "Clear Lifetime Stats" button to reset all lifetime data.
 
 ## Planned Improvements
 

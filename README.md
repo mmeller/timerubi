@@ -34,6 +34,10 @@ A web-based timer application designed specifically for Rummikub games, helping 
 - ✅ **Fullscreen Mode** - Toggle fullscreen for immersive experience
 - ✅ **Skip Player** - Skip current player's turn
 - ✅ **Eliminate Player** - Remove players mid-game
+- ✅ **Continuous Alarm Sound** - Alert sound plays continuously during last 3 seconds
+- ✅ **Click-to-Advance Timer** - Click on timer display to advance to next player
+- ✅ **Smart Warning Indicator** - Warning stops blinking when time extended above threshold
+- ✅ **End Game Scoring** - Complete game with Rummikub scoring rules and results tracking
 
 ## Getting Started
 
@@ -49,17 +53,30 @@ A web-based timer application designed specifically for Rummikub games, helping 
 3. Click "Start Game" to begin
 4. During gameplay:
    - Use "Next Player" to advance turns manually
+   - **Click on the timer display** to quickly advance to next player
    - Click "Pause" to pause the timer
    - Click "Skip Player" to skip current player's turn
-   - Use "+10s" or "+30s" buttons to add extra time
+   - Use "+10s" or "+30s" buttons to add extra time (warning stops if time > threshold)
    - Click 📊 to view detailed statistics
    - Click ⚙️ to adjust settings (sound, fullscreen, font size)
-5. Export game data to CSV from the statistics modal
+   - Continuous alarm sounds during the last 3 seconds of each turn
+5. Click "End Game" to finish and calculate final scores based on Rummikub rules
+6. Export game data to CSV from the statistics modal
 
 ### PWA Installation
 
 - On mobile: Tap "Add to Home Screen" from your browser menu
 - On desktop Chrome/Edge: Look for the install icon in the address bar
+
+## Rummikub Scoring System
+
+The app implements official Rummikub scoring rules:
+
+1. Players enter their remaining tile values at game end
+2. The winner (with 0 tiles remaining) receives points equal to the sum of all other players' tile values
+3. Losing players receive negative points equal to their remaining tile values
+4. Final standings show rankings with medals (🥇🥈🥉)
+5. Game results are automatically saved to browser history (last 50 games retained)
 
 ## Planned Improvements
 

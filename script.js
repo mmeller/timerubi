@@ -27,6 +27,11 @@ let settings = {
 // Wake Lock API
 let wakeLock = null;
 
+// Alarm sound state
+let alarmAudioContext = null;
+let alarmOscillator = null;
+let alarmGainNode = null;
+
 // Default colors for players
 const defaultColors = ['#FF6B6B', '#4ECDC4', '#45B7D1', '#FFA07A', '#98D8C8', '#F7DC6F'];
 
@@ -73,6 +78,9 @@ const fontSizeSelect = document.getElementById('fontSize');
 const fullscreenBtn = document.getElementById('fullscreenBtn');
 const playerModal = document.getElementById('playerModal');
 const playerManagementList = document.getElementById('playerManagementList');
+const endGameBtn = document.getElementById('endGameBtn');
+const calculateResultsBtn = document.getElementById('calculateResultsBtn');
+const finishGameBtn = document.getElementById('finishGameBtn');
 
 // Event Listeners
 playerCountInput.addEventListener('change', generatePlayerInputs);
@@ -97,6 +105,14 @@ subtractTime5Btn.addEventListener('click', () => subtractTime(5));
 skipPlayerBtn.addEventListener('click', skipPlayer);
 fontSizeSelect.addEventListener('change', updateFontSize);
 fullscreenBtn.addEventListener('click', toggleFullscreen);
+timerDisplay.addEventListener('click', () => {
+    if (gameState.players.length > 0 && !gameState.isPaused) {
+        nextPlayer();
+    }
+});
+endGameBtn.addEventListener('click', showEndGameModal);
+calculateResultsBtn.addEventListener('click', calculateEndGameResults);
+finishGameBtn.addEventListener('click', finishEndGame);
 
 // Close modals
 modalCloses.forEach(close => {
@@ -225,7 +241,7 @@ function startTimer() {
             updateDisplay();
             saveGameState();
             
-            // Play alarm 3 seconds before end
+            // Start continuous alarm 3 seconds before end
             if (gameState.timeRemaining === 3) {
                 playAlarmSound();
             }
@@ -236,6 +252,7 @@ function startTimer() {
             
             // Auto-advance when time runs out (no overtime allowed)
             if (gameState.timeRemaining <= 0) {
+                stopAlarmSound();
                 playTimeUpSound();
                 nextPlayer();
             }
@@ -285,6 +302,7 @@ function updateDisplay() {
 }
 
 function nextPlayer() {
+    stopAlarmSound();
     timerDisplay.classList.remove('warning');
     
     // Record turn stats
@@ -412,30 +430,57 @@ function playTimeUpSound() {
 function playAlarmSound() {
     if (!gameState.soundEnabled) return;
     
-    // Create an alarm sound (3 quick beeps)
+    // Stop any existing alarm
+    stopAlarmSound();
+    
+    // Create a continuous pulsing alarm sound
     try {
-        const audioContext = new (window.AudioContext || window.webkitAudioContext)();
+        alarmAudioContext = new (window.AudioContext || window.webkitAudioContext)();
+        alarmOscillator = alarmAudioContext.createOscillator();
+        alarmGainNode = alarmAudioContext.createGain();
         
-        for (let i = 0; i < 3; i++) {
-            const oscillator = audioContext.createOscillator();
-            const gainNode = audioContext.createGain();
-            
-            oscillator.connect(gainNode);
-            gainNode.connect(audioContext.destination);
-            
-            oscillator.frequency.value = 1000;
-            oscillator.type = 'square';
-            
-            const startTime = audioContext.currentTime + (i * 0.3);
-            gainNode.gain.setValueAtTime(gameState.volume * 0.2, startTime);
-            gainNode.gain.exponentialRampToValueAtTime(0.01, startTime + 0.15);
-            
-            oscillator.start(startTime);
-            oscillator.stop(startTime + 0.15);
+        alarmOscillator.connect(alarmGainNode);
+        alarmGainNode.connect(alarmAudioContext.destination);
+        
+        alarmOscillator.frequency.value = 1000;
+        alarmOscillator.type = 'square';
+        
+        // Create pulsing effect by modulating gain
+        const now = alarmAudioContext.currentTime;
+        alarmGainNode.gain.setValueAtTime(0, now);
+        
+        // Pulse every 0.5 seconds
+        for (let i = 0; i < 6; i++) {
+            const pulseStart = now + (i * 0.5);
+            alarmGainNode.gain.setValueAtTime(gameState.volume * 0.3, pulseStart);
+            alarmGainNode.gain.exponentialRampToValueAtTime(0.01, pulseStart + 0.2);
         }
+        
+        alarmOscillator.start(now);
+        alarmOscillator.stop(now + 3); // Stop after 3 seconds
     } catch (e) {
         console.log('Audio not supported');
     }
+}
+
+function stopAlarmSound() {
+    if (alarmOscillator) {
+        try {
+            alarmOscillator.stop();
+        } catch (e) {
+            // Already stopped
+        }
+        alarmOscillator = null;
+    }
+    if (alarmAudioContext) {
+        try {
+            alarmAudioContext.close();
+        } catch (e) {
+            // Already closed
+        }
+        alarmAudioContext = null;
+    }
+    alarmGainNode = null;
 }
 
 // Settings functions
@@ -649,6 +694,12 @@ document.addEventListener('visibilitychange', async () => {
 // Enhanced Timer Features
 function addExtraTime(seconds) {
     gameState.timeRemaining += seconds;
+    
+    // Stop blinking if time is now above warning threshold
+    if (gameState.timeRemaining > gameState.warningThreshold) {
+        timerDisplay.classList.remove('warning');
+    }
+    
     updateDisplay();
     saveGameState();
 }
@@ -740,4 +791,132 @@ function showPlayerManagement() {
     });
     playerManagementList.innerHTML = html;
     playerModal.classList.add('active');
+}
+
+// End Game and Rummikub Scoring
+function showEndGameModal() {
+    if (gameState.players.length === 0) {
+        alert('No game in progress');
+        return;
+    }
+    
+    const endGameModal = document.getElementById('endGameModal');
+    const endGameScoresDiv = document.getElementById('endGameScores');
+    
+    let html = '<div class="end-game-instructions"><p>Enter remaining tile values for each player. The winner should have 0.</p></div>';
+    
+    gameState.players.forEach((player, index) => {
+        html += `
+            <div class="form-group">
+                <label for="score-${index}">
+                    <div class="player-color" style="background-color: ${player.color}; display: inline-block; width: 12px; height: 12px; border-radius: 50%; margin-right: 8px;"></div>
+                    ${player.name}:
+                </label>
+                <input type="number" id="score-${index}" min="0" value="0" placeholder="Tile value">
+            </div>
+        `;
+    });
+    
+    endGameScoresDiv.innerHTML = html;
+    endGameModal.classList.add('active');
+}
+
+function calculateEndGameResults() {
+    const scores = [];
+    
+    // Collect scores from inputs
+    gameState.players.forEach((player, index) => {
+        const input = document.getElementById(`score-${index}`);
+        const tileValue = parseInt(input.value) || 0;
+        scores.push({
+            name: player.name,
+            color: player.color,
+            tileValue: tileValue,
+            totalTime: player.totalTime,
+            isWinner: tileValue === 0
+        });
+    });
+    
+    // Find winner(s) - player(s) with 0 tiles
+    const winners = scores.filter(s => s.isWinner);
+    
+    if (winners.length === 0) {
+        alert('At least one player must have 0 tiles remaining (the winner)');
+        return;
+    }
+    
+    // Calculate total of all losers' tiles
+    const totalLoserTiles = scores.reduce((sum, s) => !s.isWinner ? sum + s.tileValue : sum, 0);
+    
+    // According to Rummikub rules: winner gets the sum of all other players' remaining tile values
+    const winnerBonus = totalLoserTiles;
+    
+    // Calculate final scores
+    const finalResults = scores.map(s => ({
+        ...s,
+        finalScore: s.isWinner ? winnerBonus : -s.tileValue,
+        displayScore: s.isWinner ? `+${winnerBonus}` : `-${s.tileValue}`
+    }));
+    
+    // Sort by final score descending
+    finalResults.sort((a, b) => b.finalScore - a.finalScore);
+    
+    // Save to game history
+    const gameResult = {
+        date: new Date().toISOString(),
+        rounds: gameState.round,
+        players: finalResults,
+        totalTurns: gameState.turnHistory.length
+    };
+    
+    saveGameResult(gameResult);
+    
+    // Display results
+    displayEndGameResults(finalResults);
+}
+
+function displayEndGameResults(results) {
+    const endGameModal = document.getElementById('endGameModal');
+    const resultsModal = document.getElementById('endGameResultsModal');
+    const resultsContent = document.getElementById('endGameResultsContent');
+    
+    let html = '<h3>🏆 Final Results</h3>';
+    html += '<table class="stats-table"><thead><tr>';
+    html += '<th>Rank</th><th>Player</th><th>Tile Value</th><th>Total Time</th><th>Score</th>';
+    html += '</tr></thead><tbody>';
+    
+    results.forEach((result, index) => {
+        const rank = index + 1;
+        const medal = rank === 1 ? '🥇' : rank === 2 ? '🥈' : rank === 3 ? '🥉' : rank;
+        
+        html += '<tr>';
+        html += `<td>${medal}</td>`;
+        html += `<td><div class="player-color" style="background-color: ${result.color}; display: inline-block; margin-right: 8px;"></div>${result.name}</td>`;
+        html += `<td>${result.tileValue}</td>`;
+        html += `<td>${formatTime(result.totalTime)}</td>`;
+        html += `<td class="${result.finalScore > 0 ? 'positive-score' : 'negative-score'}">${result.displayScore}</td>`;
+        html += '</tr>';
+    });
+    
+    html += '</tbody></table>';
+    
+    resultsContent.innerHTML = html;
+    endGameModal.classList.remove('active');
+    resultsModal.classList.add('active');
+}
+
+function saveGameResult(result) {
+    let history = JSON.parse(localStorage.getItem('rummikub-game-history') || '[]');
+    history.push(result);
+    // Keep last 50 games
+    if (history.length > 50) {
+        history = history.slice(-50);
+    }
+    localStorage.setItem('rummikub-game-history', JSON.stringify(history));
+}
+
+function finishEndGame() {
+    const resultsModal = document.getElementById('endGameResultsModal');
+    resultsModal.classList.remove('active');
+    resetGame();
 }

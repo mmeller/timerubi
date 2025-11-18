@@ -432,6 +432,15 @@ input[type="range"] {
     background: #e0a800 !important;
 }
 
+.btn-end-game {
+    background: #dc3545 !important;
+    color: white !important;
+}
+
+.btn-end-game:hover {
+    background: #c82333 !important;
+}
+
 .btn-small {
     padding: 8px 16px;
     font-size: 0.9em;
@@ -522,6 +531,43 @@ body.theme-minimal {
 
 body.theme-minimal .timer-display {
     background: linear-gradient(135deg, #424242 0%, #757575 100%);
+}
+
+/* End Game Styles */
+.end-game-instructions {
+    background: var(--section-bg);
+    padding: 15px;
+    border-radius: 8px;
+    margin-bottom: 20px;
+}
+
+.end-game-instructions p {
+    margin: 0;
+    color: var(--text-light);
+    font-size: 0.95em;
+}
+
+.modal-buttons {
+    display: flex;
+    gap: 10px;
+    justify-content: center;
+    margin-top: 20px;
+}
+
+.positive-score {
+    color: #28a745;
+    font-weight: bold;
+}
+
+.negative-score {
+    color: #dc3545;
+    font-weight: bold;
+}
+
+#endGameResultsContent h3 {
+    text-align: center;
+    margin-bottom: 20px;
+    color: var(--primary-color);
 }
 
 /* Responsive */

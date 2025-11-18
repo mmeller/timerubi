@@ -121,6 +121,9 @@
           <button id="nextPlayerBtn" class="btn btn-control">
             Next Player
           </button>
+          <button id="endGameBtn" class="btn btn-control btn-end-game">
+            End Game
+          </button>
         </div>
 
         <div class="timer-controls">
@@ -204,6 +207,34 @@
           <span class="modal-close">&times;</span>
           <h2>👥 Manage Players</h2>
           <div id="playerManagementList"></div>
+        </div>
+      </div>
+
+      <!-- End Game Modal -->
+      <div id="endGameModal" class="modal">
+        <div class="modal-content">
+          <span class="modal-close">&times;</span>
+          <h2>🏁 End Game - Enter Final Scores</h2>
+          <div id="endGameScores"></div>
+          <div class="modal-buttons">
+            <button id="calculateResultsBtn" class="btn btn-primary">
+              Calculate Results
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- End Game Results Modal -->
+      <div id="endGameResultsModal" class="modal">
+        <div class="modal-content">
+          <span class="modal-close">&times;</span>
+          <h2>🎲 Game Complete!</h2>
+          <div id="endGameResultsContent"></div>
+          <div class="modal-buttons">
+            <button id="finishGameBtn" class="btn btn-primary">
+              Start New Game
+            </button>
+          </div>
         </div>
       </div>
     </div>

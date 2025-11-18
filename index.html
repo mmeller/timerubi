@@ -3,8 +3,14 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="description" content="Timer app for Rummikub board game" />
+    <meta name="theme-color" content="#667eea" />
     <title>Rummikub Timer</title>
     <link rel="stylesheet" href="styles.css" />
+    <link rel="manifest" href="manifest.json" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+    <meta name="apple-mobile-web-app-title" content="Rummikub Timer" />
   </head>
   <body>
     <div class="container">
@@ -42,6 +48,19 @@
             <div id="playerInputs"></div>
           </div>
 
+          <div class="form-group">
+            <label>
+              <input type="checkbox" id="soundEnabled" checked />
+              Enable Sound
+            </label>
+          </div>
+
+          <div id="soundSettings" class="form-group">
+            <label for="volume">Volume:</label>
+            <input type="range" id="volume" min="0" max="100" value="50" />
+            <span id="volumeValue">50%</span>
+          </div>
+
           <button id="startGame" class="btn btn-primary">Start Game</button>
         </div>
       </div>
@@ -52,7 +71,11 @@
           <div class="round-info">
             <span>Round: <span id="roundNumber">1</span></span>
           </div>
-          <button id="resetGame" class="btn btn-secondary">New Game</button>
+          <div class="game-actions">
+            <button id="statsBtn" class="btn btn-secondary">📊 Stats</button>
+            <button id="settingsBtn" class="btn btn-secondary">⚙️</button>
+            <button id="resetGame" class="btn btn-secondary">New Game</button>
+          </div>
         </div>
 
         <div class="timer-display">
@@ -71,6 +94,43 @@
         <div class="players-list">
           <h3>Players</h3>
           <div id="playersList"></div>
+        </div>
+      </div>
+
+      <!-- Statistics Modal -->
+      <div id="statsModal" class="modal">
+        <div class="modal-content">
+          <span class="modal-close">&times;</span>
+          <h2>📊 Game Statistics</h2>
+          <div id="statsContent"></div>
+          <button id="exportStats" class="btn btn-primary">Export to CSV</button>
+        </div>
+      </div>
+
+      <!-- Settings Modal -->
+      <div id="settingsModal" class="modal">
+        <div class="modal-content">
+          <span class="modal-close">&times;</span>
+          <h2>⚙️ Settings</h2>
+          <div class="settings-content">
+            <div class="form-group">
+              <label>
+                <input type="checkbox" id="gameSoundEnabled" checked />
+                Enable Sound
+              </label>
+            </div>
+            <div class="form-group">
+              <label for="gameVolume">Volume:</label>
+              <input type="range" id="gameVolume" min="0" max="100" value="50" />
+              <span id="gameVolumeValue">50%</span>
+            </div>
+            <div class="form-group">
+              <label>
+                <input type="checkbox" id="preventSleep" checked />
+                Prevent Screen Sleep
+              </label>
+            </div>
+          </div>
         </div>
       </div>
     </div>

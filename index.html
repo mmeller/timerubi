@@ -115,13 +115,17 @@
 
         <div class="controls">
           <button id="pauseBtn" class="btn btn-control">Pause</button>
-          <button id="skipPlayerBtn" class="btn btn-control btn-warning">Skip Player</button>
+          <button id="skipPlayerBtn" class="btn btn-control btn-warning">
+            Skip Player
+          </button>
           <button id="nextPlayerBtn" class="btn btn-control">
             Next Player
           </button>
         </div>
 
         <div class="timer-controls">
+          <button id="subtractTime5" class="btn btn-small btn-subtract">-5s</button>
+          <button id="subtractTime3" class="btn btn-small btn-subtract">-3s</button>
           <button id="addTime10" class="btn btn-small">+10s</button>
           <button id="addTime30" class="btn btn-small">+30s</button>
         </div>
@@ -138,7 +142,9 @@
           <span class="modal-close">&times;</span>
           <h2>📊 Game Statistics</h2>
           <div id="statsContent"></div>
-          <button id="exportStats" class="btn btn-primary">Export to CSV</button>
+          <button id="exportStats" class="btn btn-primary">
+            Export to CSV
+          </button>
         </div>
       </div>
 
@@ -156,7 +162,13 @@
             </div>
             <div class="form-group">
               <label for="gameVolume">Volume:</label>
-              <input type="range" id="gameVolume" min="0" max="100" value="50" />
+              <input
+                type="range"
+                id="gameVolume"
+                min="0"
+                max="100"
+                value="50"
+              />
               <span id="gameVolumeValue">50%</span>
             </div>
             <div class="form-group">
@@ -174,7 +186,9 @@
               </select>
             </div>
             <div class="form-group">
-              <button id="fullscreenBtn" class="btn btn-primary">Toggle Fullscreen</button>
+              <button id="fullscreenBtn" class="btn btn-primary">
+                Toggle Fullscreen
+              </button>
             </div>
           </div>
         </div>

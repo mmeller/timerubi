@@ -66,6 +66,8 @@ const progressiveTimeCheckbox = document.getElementById('progressiveTime');
 const themeSelect = document.getElementById('theme');
 const addTime10Btn = document.getElementById('addTime10');
 const addTime30Btn = document.getElementById('addTime30');
+const subtractTime3Btn = document.getElementById('subtractTime3');
+const subtractTime5Btn = document.getElementById('subtractTime5');
 const skipPlayerBtn = document.getElementById('skipPlayerBtn');
 const fontSizeSelect = document.getElementById('fontSize');
 const fullscreenBtn = document.getElementById('fullscreenBtn');
@@ -90,6 +92,8 @@ preventSleepCheckbox.addEventListener('change', updateSleepSettings);
 themeSelect.addEventListener('change', updateTheme);
 addTime10Btn.addEventListener('click', () => addExtraTime(10));
 addTime30Btn.addEventListener('click', () => addExtraTime(30));
+subtractTime3Btn.addEventListener('click', () => subtractTime(3));
+subtractTime5Btn.addEventListener('click', () => subtractTime(5));
 skipPlayerBtn.addEventListener('click', skipPlayer);
 fontSizeSelect.addEventListener('change', updateFontSize);
 fullscreenBtn.addEventListener('click', toggleFullscreen);
@@ -218,24 +222,22 @@ function startTimer() {
             gameState.timeRemaining--;
             gameState.players[gameState.currentPlayerIndex].totalTime++;
             
-            // Track overtime
-            if (gameState.timeRemaining < 0) {
-                gameState.overtimeSeconds++;
-            }
-            
             updateDisplay();
             saveGameState();
+            
+            // Play alarm 3 seconds before end
+            if (gameState.timeRemaining === 3) {
+                playAlarmSound();
+            }
             
             if (gameState.timeRemaining <= gameState.warningThreshold && gameState.timeRemaining > 0) {
                 timerDisplay.classList.add('warning');
             }
             
+            // Auto-advance when time runs out (no overtime allowed)
             if (gameState.timeRemaining <= 0) {
                 playTimeUpSound();
-                // Auto-advance after 5 seconds of overtime
-                if (gameState.timeRemaining <= -5) {
-                    nextPlayer();
-                }
+                nextPlayer();
             }
         }
     }, 1000);
@@ -250,9 +252,6 @@ function updateDisplay() {
     
     // Update time
     timeRemainingDiv.textContent = gameState.timeRemaining;
-    if (gameState.timeRemaining < 0) {
-        timeRemainingDiv.textContent = 'OT: ' + Math.abs(gameState.timeRemaining);
-    }
     
     // Update round
     roundNumberSpan.textContent = gameState.round;
@@ -405,6 +404,35 @@ function playTimeUpSound() {
         
         oscillator.start(audioContext.currentTime);
         oscillator.stop(audioContext.currentTime + 0.5);
+    } catch (e) {
+        console.log('Audio not supported');
+    }
+}
+
+function playAlarmSound() {
+    if (!gameState.soundEnabled) return;
+    
+    // Create an alarm sound (3 quick beeps)
+    try {
+        const audioContext = new (window.AudioContext || window.webkitAudioContext)();
+        
+        for (let i = 0; i < 3; i++) {
+            const oscillator = audioContext.createOscillator();
+            const gainNode = audioContext.createGain();
+            
+            oscillator.connect(gainNode);
+            gainNode.connect(audioContext.destination);
+            
+            oscillator.frequency.value = 1000;
+            oscillator.type = 'square';
+            
+            const startTime = audioContext.currentTime + (i * 0.3);
+            gainNode.gain.setValueAtTime(gameState.volume * 0.2, startTime);
+            gainNode.gain.exponentialRampToValueAtTime(0.01, startTime + 0.15);
+            
+            oscillator.start(startTime);
+            oscillator.stop(startTime + 0.15);
+        }
     } catch (e) {
         console.log('Audio not supported');
     }
@@ -621,6 +649,15 @@ document.addEventListener('visibilitychange', async () => {
 // Enhanced Timer Features
 function addExtraTime(seconds) {
     gameState.timeRemaining += seconds;
+    updateDisplay();
+    saveGameState();
+}
+
+function subtractTime(seconds) {
+    gameState.timeRemaining -= seconds;
+    if (gameState.timeRemaining < 0) {
+        gameState.timeRemaining = 0;
+    }
     updateDisplay();
     saveGameState();
 }

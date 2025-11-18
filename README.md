@@ -5,6 +5,7 @@ A web-based timer application designed specifically for Rummikub games, helping 
 ## Features
 
 ### Current Features
+
 - ✅ **Player Management** - Support for 2-6 players
 - ✅ **Customizable Time Limits** - Set turn duration from 10 to 300 seconds (default 30s)
 - ✅ **Player Customization** - Optional player names and color assignments
@@ -56,12 +57,14 @@ A web-based timer application designed specifically for Rummikub games, helping 
 5. Export game data to CSV from the statistics modal
 
 ### PWA Installation
+
 - On mobile: Tap "Add to Home Screen" from your browser menu
 - On desktop Chrome/Edge: Look for the install icon in the address bar
 
 ## Planned Improvements
 
 ### Nice to Have
+
 - [ ] **Game Modes and Variants** - Speed mode (decreasing time), sudden death (one mistake = out), practice mode (no timer pressure), tournament mode
 - [ ] **Timer Visualizations** - Circular progress bar, animated countdown, color gradient based on time remaining, confetti on round completion
 - [ ] **Multi-language Support** - Add i18n framework, support English, Spanish, German, French, Polish languages
@@ -81,6 +84,7 @@ A web-based timer application designed specifically for Rummikub games, helping 
 ## Browser Compatibility
 
 Works in all modern browsers that support:
+
 - ES6 JavaScript
 - CSS Grid and Flexbox
 - Web Audio API

@@ -448,6 +448,14 @@ input[type="range"] {
     background: var(--secondary-color);
 }
 
+.btn-subtract {
+    background: #dc3545;
+}
+
+.btn-subtract:hover {
+    background: #c82333 !important;
+}
+
 .timer-controls {
     display: flex;
     gap: 10px;
